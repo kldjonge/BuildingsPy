@@ -54,7 +54,7 @@ def runSimulation(worDir, cmd):
     # OPTIMICA requires the working directory to be part of MODELICAPATH
     env = os.environ.copy()  # will be passed to the subprocess.Popen call
     if 'MODELICAPATH' in os.environ:
-        env['MODELICAPATH'] = "{}:{}".format(worDir, os.environ['MODELICAPATH'])
+        env['MODELICAPATH'] = worDir + os.pathsep + os.environ['MODELICAPATH']
     else:
         env['MODELICAPATH'] = worDir
 
@@ -3359,8 +3359,10 @@ Advanced.Translation.Generate.VariableDependencies = false;
             runFil.write(f"""
 // Deactivate DDE
 (comp, sett) = GetDymolaCompiler();
-DDE_orig = sett[{posDDE}];
-sett[{posDDE}] = \"DDE=0\"; // Disable DDE
+sett_orig = sett;
+if size(sett, 1) >= {posDDE} then
+  sett[{posDDE}] = \"DDE=0\"; // Disable DDE
+end if;
 SetDymolaCompiler(comp, sett);
 """)
         runFil.write('cd(\"{}/{}\");\n'.format(
@@ -3648,8 +3650,7 @@ Modelica.Utilities.Streams.print("        \"result\"  : " + String(iSuc > 0), "{
             # Reset DDE to original settings
             runFil.write(f"""
 // Reset DDE settings like before
-    sett[{posDDE}] = DDE_orig;
-    SetDymolaCompiler(comp, sett)
+SetDymolaCompiler(comp, sett_orig);
 """)
         # Reset Advanced flag
         runFil.write("""
